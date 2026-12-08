@@ -1,0 +1,575 @@
+/* ========================================
+   くらしのしおり
+   共通スタイルシート
+   ======================================== */
+
+
+/* 01｜基本設定
+---------------------------------------- */
+
+:root {
+    /* 基本配色 */
+    --color-background: #FAF6EF;
+    --color-text: #333D38;
+    --color-primary: #365D48;
+    --color-brown: #795035;
+    --color-white: #FFFFFF;
+    --color-note: #E6EDE5;
+    --color-border: #64786B;
+
+    /* 装飾色 */
+    --color-leaf: #91AA5D;
+    --color-coral: #FF916B;
+    --color-sun: #FFB62F;
+
+    /* 操作・安全性 */
+    --color-warning: #8C3B32;
+    --color-focus: #245B9E;
+    --color-hover: #29483E;
+    --color-active: #203B33;
+    --color-disabled: #E2E5E2;
+
+    /* カテゴリー配色 */
+    --color-time: #E0EBF2;
+    --color-health: #E3ECE0;
+    --color-money: #F5E9C9;
+    --color-cleaning: #DDEDEB;
+    --color-relationship: #ECE4F1;
+    --color-contact: #F3E2D8;
+
+    /* 余白 */
+    --space-xs: 4px;
+    --space-sm: 8px;
+    --space-md: 12px;
+    --space-lg: 16px;
+    --space-xl: 24px;
+    --space-2xl: 32px;
+    --space-3xl: 48px;
+
+    /* コンテンツ幅 */
+    --width-home: 960px;
+    --width-category: 720px;
+    --width-lesson: 640px;
+    --width-about: 720px;
+    --width-construction: 480px;
+
+    --page-gutter: 16px;
+}
+
+
+/* 02｜ページ全体
+---------------------------------------- */
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-background);
+    color: var(--color-text);
+    font-family: "Noto Sans JP", "游ゴシック",
+        "メイリオ", sans-serif;
+    font-size: 1.125rem;
+    line-height: 1.8;
+    overflow-wrap: anywhere;
+}
+
+main {
+    flex: 1;
+}
+
+h1,
+h2,
+h3,
+p {
+    margin: 0;
+}
+
+h1,
+h2,
+h3 {
+    line-height: 1.5;
+}
+
+h1 {
+    font-size: 1.75rem;
+    color: var(--color-primary);
+}
+
+h2 {
+    font-size: 1.375rem;
+    color: var(--color-brown);
+}
+
+h3 {
+    font-size: 1.125rem;
+}
+
+img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+a {
+    color: var(--color-primary);
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    cursor: default;
+}
+
+:focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 3px;
+}
+
+
+/* 03｜共通レイアウト
+---------------------------------------- */
+
+.container {
+    width: calc(100% - var(--page-gutter) - var(--page-gutter));
+    margin-inline: auto;
+}
+
+.home-container {
+    max-width: var(--width-home);
+}
+
+.category-container {
+    max-width: var(--width-category);
+}
+
+.lesson-container {
+    max-width: var(--width-lesson);
+}
+
+.about-container {
+    max-width: var(--width-about);
+}
+
+.construction-container {
+    max-width: var(--width-construction);
+}
+
+
+/* 04｜共通ヘッダー
+---------------------------------------- */
+
+.site-header {
+    padding: var(--space-lg);
+    text-align: center;
+}
+
+.site-notice {
+    font-size: 0.875rem;
+    line-height: 1.6;
+}
+
+.site-logo {
+    width: 100%;
+    max-width: 200px;
+    margin-inline: auto;
+}
+
+.home-logo {
+    width: 100%;
+    max-width: 280px;
+    margin-inline: auto;
+}
+
+.logo-link {
+    display: inline-block;
+    max-width: 100%;
+}
+
+
+/* 05｜ホーム画面
+---------------------------------------- */
+
+.home-intro {
+    padding-block: var(--space-xl);
+    text-align: center;
+}
+
+.catch-copy {
+    margin-bottom: var(--space-lg);
+}
+
+.home-guide {
+    margin-top: var(--space-md);
+}
+
+
+/* 06｜カテゴリー一覧
+---------------------------------------- */
+
+.category-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.category-grid>li {
+    display: flex;
+    min-width: 0;
+}
+
+.category-card {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    justify-items: center;
+    align-items: center;
+    gap: var(--space-md);
+    width: 100%;
+    padding: var(--space-lg);
+    border: 1px solid var(--color-border);
+    border-radius: 12px;
+    color: var(--color-text);
+    text-decoration: none;
+    text-align: center;
+}
+
+.category-card:hover {
+    border-color: var(--color-primary);
+    box-shadow: inset 0 0 0 1px var(--color-primary);
+}
+
+.category-icon {
+    width: 80px;
+    height: auto;
+    object-fit: contain;
+}
+
+.category-name {
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.5;
+}
+
+/* 工事中ラベル用の領域を確保する */
+.category-status {
+    justify-self: end;
+    min-height: 1.5em;
+    max-width: 100%;
+    padding: 2px 6px;
+    background-color: var(--color-white);
+    color: var(--color-text);
+    border-radius: 4px;
+    font-size: 1rem;
+    line-height: 1.5;
+}
+
+.category-status:empty {
+    visibility: hidden;
+}
+
+/* カテゴリー別背景色 */
+
+.category-time {
+    background-color: var(--color-time);
+}
+
+.category-health {
+    background-color: var(--color-health);
+}
+
+.category-money {
+    background-color: var(--color-money);
+}
+
+.category-cleaning {
+    background-color: var(--color-cleaning);
+}
+
+.category-relationship {
+    background-color: var(--color-relationship);
+}
+
+.category-contact {
+    background-color: var(--color-contact);
+}
+
+
+/* 07｜共通ボタン
+---------------------------------------- */
+
+.button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-height: 56px;
+    padding: var(--space-md) var(--space-lg);
+    border: 2px solid transparent;
+    border-radius: 10px;
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.5;
+    text-align: center;
+    text-decoration: none;
+}
+
+.button-primary {
+    background-color: var(--color-primary);
+    color: var(--color-white);
+}
+
+.button-primary:hover {
+    background-color: var(--color-hover);
+}
+
+.button-primary:active {
+    background-color: var(--color-active);
+}
+
+.button-secondary {
+    background-color: var(--color-white);
+    color: var(--color-primary);
+    border-color: var(--color-primary);
+}
+
+.button:disabled {
+    background-color: var(--color-disabled);
+    color: var(--color-text);
+    border-color: transparent;
+}
+
+.button-group {
+    display: grid;
+    gap: var(--space-md);
+}
+
+
+/* 08｜共通カード・案内
+---------------------------------------- */
+
+.content-card {
+    padding: 20px;
+    background-color: var(--color-white);
+    border-radius: 12px;
+}
+
+.note {
+    padding: var(--space-lg);
+    background-color: var(--color-note);
+    border-radius: 8px;
+}
+
+.warning {
+    padding: var(--space-lg);
+    background-color: var(--color-white);
+    border: 2px solid var(--color-warning);
+    border-radius: 8px;
+}
+
+
+/* 09｜共通フッター
+---------------------------------------- */
+
+.site-footer {
+    margin-top: var(--space-3xl);
+    padding: var(--space-xl) var(--page-gutter);
+    background-color: var(--color-note);
+    font-size: 0.875rem;
+    text-align: center;
+}
+
+.footer-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    margin-bottom: var(--space-sm);
+    padding-inline: var(--space-sm);
+}
+
+.site-footer p+p {
+    margin-top: var(--space-sm);
+}
+
+
+/* 10｜レスポンシブ対応
+---------------------------------------- */
+
+/* タブレット */
+@media (min-width: 768px) {
+
+    :root {
+        --page-gutter: 24px;
+    }
+
+    .home-logo {
+        max-width: 360px;
+    }
+
+    .category-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: var(--space-lg);
+    }
+
+    .category-card {
+        padding: var(--space-xl);
+    }
+
+    .category-icon {
+        width: 112px;
+    }
+}
+
+/* PC */
+@media (min-width: 1024px) {
+
+    :root {
+        --page-gutter: 32px;
+    }
+
+    .home-intro {
+        padding-block: var(--space-2xl);
+    }
+}
+
+/* 11｜PC版ホーム画面の余白調整
+---------------------------------------- */
+
+@media (min-width: 1024px) {
+
+    /* ホームのヘッダー */
+    .site-header:has(.home-logo) {
+        padding-block: 8px;
+    }
+
+    .site-header .home-intro {
+        padding-block: 8px 0;
+    }
+
+    /* キャッチコピー・案内 */
+    .home-container .home-intro {
+        padding-block: 12px 16px;
+    }
+
+    .home-container .catch-copy {
+        margin-bottom: 4px;
+    }
+
+    .home-container .home-guide {
+        margin-top: 0;
+    }
+
+    /* カテゴリーカード */
+    .home-container .category-card {
+        grid-template-columns:
+            minmax(0, 1fr) auto minmax(0, 1fr);
+        grid-template-rows: auto auto;
+        padding: 12px;
+        gap: 8px 4px;
+    }
+
+    .home-container .category-status {
+        grid-column: 3;
+        grid-row: 1;
+        align-self: start;
+    }
+
+    .home-container .category-icon {
+        grid-column: 2;
+        grid-row: 1;
+    }
+
+    .home-container .category-name {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
+
+    /* ホームのフッター */
+    .home-container+.site-footer {
+        margin-top: 24px;
+        padding-block: 8px;
+    }
+
+    .home-container+.site-footer .footer-link {
+        margin-bottom: 0;
+    }
+
+    .home-container+.site-footer p+p {
+        margin-top: 4px;
+    }
+}
+
+/* 12｜共通工事中画面
+---------------------------------------- */
+
+.construction-content {
+    display: grid;
+    gap: var(--space-xl);
+    padding-block: var(--space-2xl);
+    text-align: center;
+}
+
+.construction-content picture {
+    display: block;
+    width: 100%;
+    max-width: 240px;
+    margin-inline: auto;
+}
+
+.construction-image {
+    width: 100%;
+    height: auto;
+}
+
+.construction-message {
+    line-height: 1.8;
+}
+
+.construction-message p+p {
+    margin-top: var(--space-sm);
+}
+
+/* 13｜制作概要ページ
+---------------------------------------- */
+
+.about-content {
+    display: grid;
+    gap: var(--space-2xl);
+    padding-block: var(--space-lg);
+}
+
+.about-section {
+    display: grid;
+    gap: var(--space-md);
+}
+
+.about-section h2 {
+    padding-bottom: var(--space-sm);
+    border-bottom: 1px solid var(--color-border);
+}
+
+.about-section .note p+p {
+    margin-top: var(--space-md);
+}
+
+.about-content>.button {
+    margin-top: var(--space-lg);
+}
