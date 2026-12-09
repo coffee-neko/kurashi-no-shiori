@@ -1,0 +1,32 @@
+[
+    {
+        "id": "CAT01-01",
+        "categoryId": "CAT01",
+        "name": "お出かけの準備",
+        "published": false
+    },
+    {
+        "id": "CAT01-02",
+        "categoryId": "CAT01",
+        "name": "何分かかるかな？",
+        "published": false
+    },
+    {
+        "id": "CAT01-03",
+        "categoryId": "CAT01",
+        "name": "何時から準備する？",
+        "published": false
+    },
+    {
+        "id": "CAT01-05",
+        "categoryId": "CAT01",
+        "name": "寝坊しちゃった！",
+        "published": false
+    },
+    {
+        "id": "CAT06-01",
+        "categoryId": "CAT06",
+        "name": "遅刻・欠席の連絡",
+        "published": false
+    }
+]
