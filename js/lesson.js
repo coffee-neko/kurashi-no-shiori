@@ -10,6 +10,14 @@
     // チェックした項目を一時保持
     const selectedItems = new Set();
 
+    // ストップウォッチ教材の一時状態
+    let selectedActionIndex = null;
+    let predictionMinutes = null;
+    let predictionInputValue = "";
+    let measuredSeconds = null;
+    let stopwatchStartedAt = null;
+    let stopwatchTimerId = null;
+
     const stage = document.getElementById("lesson-stage");
     const actions = document.getElementById("lesson-actions");
     const content = document.getElementById("lesson-content");
@@ -202,16 +210,315 @@
         stage.appendChild(list);
     }
 
+    // ストップウォッチの表示用に秒数を整形
+    function formatDuration(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = seconds % 60;
+
+        return minutes + "分" +
+            String(remainingSeconds).padStart(2, "0") + "秒";
+    }
+
+    // 計測中の経過秒数を取得（小数点以下は切り捨て）
+    function getElapsedSeconds() {
+        return Math.floor(
+            (performance.now() - stopwatchStartedAt) / 1000
+        );
+    }
+
+    // 表示更新用タイマーを解除
+    function clearStopwatchTimer() {
+        if (stopwatchTimerId !== null) {
+            window.clearInterval(stopwatchTimerId);
+            stopwatchTimerId = null;
+        }
+    }
+
+    // ストップウォッチ教材の状態を初期化
+    function resetStopwatchState() {
+        clearStopwatchTimer();
+        selectedActionIndex = null;
+        predictionMinutes = null;
+        predictionInputValue = "";
+        measuredSeconds = null;
+        stopwatchStartedAt = null;
+    }
+
+    // 予想時間を確認し、値または修正案内を更新
+    function validatePrediction(value, message) {
+        predictionInputValue = value;
+
+        if (value === "") {
+            predictionMinutes = null;
+            message.textContent = "";
+            return;
+        }
+
+        if (!/^\d+$/.test(value)) {
+            predictionMinutes = null;
+            message.textContent = "予想時間は" + lesson.predictionMin +
+                "〜" + lesson.predictionMax + "分の整数で入力してください。";
+            return;
+        }
+
+        const minutes = Number(value);
+
+        if (minutes < lesson.predictionMin ||
+            minutes > lesson.predictionMax) {
+            predictionMinutes = null;
+            message.textContent = "予想時間は" + lesson.predictionMin +
+                "〜" + lesson.predictionMax + "分で入力してください。";
+            return;
+        }
+
+        predictionMinutes = minutes;
+        message.textContent = "";
+    }
+
+    // 入力値があるが、予想時間として確定できていないか確認
+    function hasInvalidPrediction() {
+        return predictionInputValue !== "" && predictionMinutes === null;
+    }
+
+    // 中断確認が必要なストップウォッチ教材の操作があるか確認
+    function hasStopwatchProgress() {
+        return selectedActionIndex !== null ||
+            predictionInputValue !== "" ||
+            measuredSeconds !== null ||
+            stopwatchStartedAt !== null;
+    }
+
+    // 計測中は画面移動せず、停止してから進むよう案内
+    function showStopwatchRunningNotice() {
+        const notice = stage.querySelector(".stopwatch-notice");
+
+        if (notice) {
+            notice.focus();
+            return;
+        }
+
+        const message = createElement(
+            "p",
+            "計測中です。「停止」を押してから画面を移動してください。",
+            "note stopwatch-notice"
+        );
+
+        message.tabIndex = -1;
+        stage.appendChild(message);
+        message.focus();
+    }
+
+    // 不正な予想入力を修正してから振り返りへ進むよう案内
+    function showInvalidPredictionNotice() {
+        const notice = stage.querySelector(".prediction-notice");
+
+        if (notice) {
+            notice.focus();
+            return;
+        }
+
+        const message = createElement(
+            "p",
+            "予想時間を修正するか、入力欄を空にしてから確認してください。",
+            "note prediction-notice"
+        );
+
+        message.tabIndex = -1;
+        stage.appendChild(message);
+        message.focus();
+    }
+
+    // ストップウォッチ形式の練習
+    function renderStopwatchPractice() {
+        stage.appendChild(createElement("h2", lesson.instruction));
+
+        const actionGroup = createElement("div");
+        actionGroup.appendChild(createElement("h3", "行動を選ぶ"));
+        const actionButtons = [];
+
+        lesson.actions.forEach((action, index) => {
+            const button = createElement(
+                "button", action, "button button-secondary"
+            );
+
+            button.type = "button";
+            button.setAttribute("aria-pressed", "false");
+            button.addEventListener("click", () => {
+                selectedActionIndex = selectedActionIndex === index
+                    ? null
+                    : index;
+
+                actionButtons.forEach((item, itemIndex) => {
+                    const selected = itemIndex === selectedActionIndex;
+                    item.classList.toggle("button-primary", selected);
+                    item.classList.toggle("button-secondary", !selected);
+                    item.setAttribute("aria-pressed", String(selected));
+                });
+            });
+
+            if (selectedActionIndex === index) {
+                button.classList.remove("button-secondary");
+                button.classList.add("button-primary");
+                button.setAttribute("aria-pressed", "true");
+            }
+
+            actionButtons.push(button);
+            actionGroup.appendChild(button);
+        });
+
+        stage.appendChild(actionGroup);
+
+        const predictionGroup = createElement("div");
+
+        const predictionLabel = createElement(
+            "label", "予想時間（分）"
+        );
+        const predictionInput = document.createElement("input");
+        const predictionMessage = createElement("p", undefined, "note");
+
+        predictionInput.type = "number";
+        predictionInput.min = String(lesson.predictionMin);
+        predictionInput.max = String(lesson.predictionMax);
+        predictionInput.step = "1";
+        predictionInput.inputMode = "numeric";
+        predictionInput.value = predictionInputValue;
+        predictionInput.addEventListener("input", () => {
+            validatePrediction(predictionInput.value.trim(), predictionMessage);
+        });
+
+        if (predictionInputValue !== "") {
+            validatePrediction(predictionInputValue, predictionMessage);
+        }
+
+        predictionLabel.appendChild(predictionInput);
+        predictionGroup.appendChild(predictionLabel);
+        predictionGroup.appendChild(predictionMessage);
+        stage.appendChild(predictionGroup);
+
+        const stopwatchGroup = createElement("div");
+        stopwatchGroup.appendChild(createElement("h3", "ストップウォッチ"));
+
+        const timeDisplay = createElement(
+            "p",
+            measuredSeconds === null
+                ? "未計測"
+                : formatDuration(measuredSeconds)
+        );
+        timeDisplay.setAttribute("role", "timer");
+
+        const startButton = createElement(
+            "button", "開始", "button button-primary"
+        );
+        const stopButton = createElement(
+            "button", "停止", "button button-secondary"
+        );
+
+        startButton.type = "button";
+        stopButton.type = "button";
+        stopButton.disabled = true;
+
+        startButton.addEventListener("click", () => {
+            if (stopwatchStartedAt !== null) {
+                return;
+            }
+
+            // 再計測時は前回の計測値を置き換える
+            measuredSeconds = null;
+            stopwatchStartedAt = performance.now();
+            timeDisplay.textContent = formatDuration(0);
+            startButton.disabled = true;
+            stopButton.disabled = false;
+
+            clearStopwatchTimer();
+            stopwatchTimerId = window.setInterval(() => {
+                timeDisplay.textContent = formatDuration(getElapsedSeconds());
+            }, 250);
+        });
+
+        stopButton.addEventListener("click", () => {
+            if (stopwatchStartedAt === null) {
+                return;
+            }
+
+            measuredSeconds = getElapsedSeconds();
+            stopwatchStartedAt = null;
+            clearStopwatchTimer();
+            timeDisplay.textContent = formatDuration(measuredSeconds);
+            startButton.disabled = false;
+            stopButton.disabled = true;
+        });
+
+        stopwatchGroup.appendChild(timeDisplay);
+        stopwatchGroup.appendChild(startButton);
+        stopwatchGroup.appendChild(stopButton);
+        stage.appendChild(stopwatchGroup);
+        stage.appendChild(createElement("p", lesson.note, "note"));
+    }
+
+    // ストップウォッチ形式の振り返り
+    function renderStopwatchResult() {
+        stage.appendChild(createElement("h2", "振り返ってみよう"));
+
+        const action = selectedActionIndex === null
+            ? "選択なし"
+            : lesson.actions[selectedActionIndex];
+        const prediction = predictionMinutes === null
+            ? "予想なし"
+            : predictionMinutes + "分";
+        const measurement = measuredSeconds === null
+            ? "計測なし"
+            : formatDuration(measuredSeconds);
+
+        stage.appendChild(createElement("p", "行動：" + action));
+        stage.appendChild(createElement("p", "予想：" + prediction));
+        stage.appendChild(createElement("p", "計測：" + measurement));
+
+        if (predictionMinutes !== null && measuredSeconds !== null) {
+            const difference = measuredSeconds - predictionMinutes * 60;
+            const sign = difference > 0 ? "+" : difference < 0 ? "-" : "±";
+
+            stage.appendChild(
+                createElement(
+                    "p",
+                    "予想との差：" + sign +
+                        formatDuration(Math.abs(difference))
+                )
+            );
+        }
+
+        stage.appendChild(createElement("p", lesson.reflection, "note"));
+    }
+
     // 教材形式ごとの処理
     const lessonTypes = {
         checklist: {
             practice: renderChecklistPractice,
             result: renderChecklistResult
+        },
+        stopwatch: {
+            practice: renderStopwatchPractice,
+            result: renderStopwatchResult
         }
     };
 
     // 共通教材の画面切り替え
     function showStage(nextStage, moveFocus = true) {
+
+        if (lesson.type === "stopwatch" &&
+            currentStage === "practice" &&
+            stopwatchStartedAt !== null &&
+            (nextStage === "intro" || nextStage === "result")) {
+            showStopwatchRunningNotice();
+            return;
+        }
+
+        if (lesson.type === "stopwatch" &&
+            currentStage === "practice" &&
+            nextStage === "result" &&
+            hasInvalidPrediction()) {
+            showInvalidPredictionNotice();
+            return;
+        }
 
         currentStage = nextStage;
 
@@ -252,7 +559,11 @@
 
                 addButton("もう一度やってみる", () => {
 
-                    selectedItems.clear();
+                    if (lesson.type === "stopwatch") {
+                        resetStopwatchState();
+                    } else {
+                        selectedItems.clear();
+                    }
                     showStage("practice");
 
                 }, true);
@@ -337,6 +648,7 @@
         leaveButton.addEventListener("click", () => {
 
             selectedItems.clear();
+            resetStopwatchState();
             window.location.assign(href);
 
         });
@@ -369,8 +681,11 @@
             return;
         }
 
-        if (currentStage !== "result" &&
-            selectedItems.size > 0) {
+        const hasUnfinishedProgress = selectedItems.size > 0 ||
+            (lesson && lesson.type === "stopwatch" &&
+                hasStopwatchProgress());
+
+        if (currentStage !== "result" && hasUnfinishedProgress) {
 
             event.preventDefault();
 
@@ -380,6 +695,25 @@
 
     // 教材データの確認
     function isValidLesson(data) {
+
+        if (data.type === "stopwatch") {
+            return (
+                typeof data.description === "string" &&
+                typeof data.instruction === "string" &&
+                typeof data.reflection === "string" &&
+                typeof data.note === "string" &&
+                Array.isArray(data.actions) &&
+                data.actions.length > 0 &&
+                data.actions.every(
+                    action => typeof action === "string" &&
+                        action.trim() !== ""
+                ) &&
+                Number.isInteger(data.predictionMin) &&
+                Number.isInteger(data.predictionMax) &&
+                data.predictionMin >= 1 &&
+                data.predictionMin <= data.predictionMax
+            );
+        }
 
         return (
             data.type === "checklist" &&
@@ -450,6 +784,7 @@
                 lesson.name + " | くらしのしおり";
 
             selectedItems.clear();
+            resetStopwatchState();
 
             showStage("intro", false);
 
@@ -471,6 +806,7 @@
     // 別ページへ移動するときは入力を破棄
     window.addEventListener("pagehide", () => {
         selectedItems.clear();
+        resetStopwatchState();
     });
 
     // ブラウザの履歴から復帰した場合も初期化
