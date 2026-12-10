@@ -89,6 +89,10 @@ async function renderHome() {
         // 読み込み失敗時は既存の工事中表示を維持
         console.error("カテゴリーの読み込みに失敗しました。", error);
 
+        grid.querySelectorAll(".category-status").forEach(status => {
+            status.textContent = "工事中";
+        });
+
         const message = document.createElement("p");
 
         message.className = "note";
