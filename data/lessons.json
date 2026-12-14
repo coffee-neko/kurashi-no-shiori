@@ -37,7 +37,15 @@
         "id": "CAT01-03",
         "categoryId": "CAT01",
         "name": "何時から準備する？",
-        "published": false
+        "published": true,
+        "type": "time-calculation",
+        "description": "出かける時間から、準備を始める時間を考えてみましょう。",
+        "instruction": "何時から準備を始めるとよいでしょうか。",
+        "departureHour": 9,
+        "departureMinute": 0,
+        "preparationMinutes": 30,
+        "note": "分からなくても大丈夫です。回答せずに解説を見ることもできます。",
+        "reflection": "慌てずに準備できるように、少し早めに始めるのも一つの工夫です。"
     },
     {
         "id": "CAT01-05",

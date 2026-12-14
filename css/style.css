@@ -872,6 +872,88 @@ button:disabled {
     gap: var(--space-sm);
 }
 
+/* ========================================
+   19. 時刻計算教材
+======================================== */
+
+.time-conditions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-sm) var(--space-md);
+    margin: 0;
+    padding: var(--space-lg);
+    background-color: var(--color-time);
+    border: 1px solid var(--color-border);
+    border-radius: 8px;
+}
+
+.time-conditions dd {
+    margin: 0;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+}
+
+.time-answer-group {
+    display: grid;
+    gap: var(--space-md);
+    padding: var(--space-lg);
+    background-color: var(--color-note);
+    border-radius: 8px;
+}
+
+.time-inputs {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-md);
+}
+
+.time-inputs label {
+    display: grid;
+    gap: var(--space-xs);
+    font-weight: 700;
+}
+
+.time-inputs input {
+    width: 100%;
+    min-height: 56px;
+    padding: var(--space-sm) var(--space-md);
+    background-color: var(--color-white);
+    color: var(--color-text);
+    border: 2px solid var(--color-border);
+    border-radius: 8px;
+    font-size: 1.25rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.time-inputs input:disabled {
+    background-color: var(--color-disabled);
+}
+
+.time-undecided {
+    display: flex;
+    align-items: center;
+    gap: var(--space-sm);
+    min-height: 48px;
+    font-weight: 700;
+}
+
+.time-undecided input {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin: 0;
+    accent-color: var(--color-primary);
+}
+
+.time-input-error {
+    margin: 0;
+    padding: var(--space-md);
+    background-color: var(--color-white);
+    color: var(--color-warning);
+    border: 2px solid var(--color-warning);
+    border-radius: 8px;
+    font-weight: 700;
+}
+
 #lesson-stage > div:has(> h3 + .button) > .button {
     min-height: 56px;
 }

@@ -18,6 +18,13 @@
     let stopwatchStartedAt = null;
     let stopwatchTimerId = null;
 
+    // 時刻計算教材の一時状態
+    let timeHourValue = "";
+    let timeMinuteValue = "";
+    let timeIsUndecided = false;
+    let savedTimeHourValue = "";
+    let savedTimeMinuteValue = "";
+
     const stage = document.getElementById("lesson-stage");
     const actions = document.getElementById("lesson-actions");
     const content = document.getElementById("lesson-content");
@@ -84,6 +91,15 @@
         stage.appendChild(
             createElement("p", lesson.description)
         );
+
+        if (lesson.type === "time-calculation") {
+            stage.appendChild(
+                createElement(
+                    "p",
+                    "出発する時間から、準備にかかる時間を引いて考えてみましょう。"
+                )
+            );
+        }
 
         stage.appendChild(
             createElement(
@@ -242,6 +258,176 @@
         predictionInputValue = "";
         measuredSeconds = null;
         stopwatchStartedAt = null;
+    }
+
+    function resetTimeCalculationState() {
+        timeHourValue = "";
+        timeMinuteValue = "";
+        timeIsUndecided = false;
+        savedTimeHourValue = "";
+        savedTimeMinuteValue = "";
+    }
+
+    function isTimeCalculationValue(value, minimum, maximum) {
+        return /^\d{1,2}$/.test(value) &&
+            Number(value) >= minimum && Number(value) <= maximum;
+    }
+
+    function getTimeAnswerState() {
+        if (timeIsUndecided) {
+            return { type: "undecided" };
+        }
+
+        if (timeHourValue === "" && timeMinuteValue === "") {
+            return { type: "empty" };
+        }
+
+        if (!isTimeCalculationValue(timeHourValue, 0, 23) ||
+            !isTimeCalculationValue(timeMinuteValue, 0, 59)) {
+            return { type: "invalid" };
+        }
+
+        return {
+            type: "answer",
+            minutes: Number(timeHourValue) * 60 + Number(timeMinuteValue)
+        };
+    }
+
+    function getTimeCalculation() {
+        const departure = lesson.departureHour * 60 +
+            lesson.departureMinute;
+        const start = departure - lesson.preparationMinutes;
+
+        return {
+            departure,
+            start,
+            hour: Math.floor(start / 60),
+            minute: start % 60
+        };
+    }
+
+    function formatTime(hour, minute) {
+        return hour + "時" + String(minute).padStart(2, "0") + "分";
+    }
+
+    function hasTimeCalculationProgress() {
+        return timeHourValue !== "" || timeMinuteValue !== "" ||
+            timeIsUndecided;
+    }
+
+    function renderTimeCalculationPractice() {
+        stage.appendChild(createElement("h2", lesson.instruction));
+
+        const calculation = getTimeCalculation();
+        const conditions = createElement("dl", undefined, "time-conditions");
+        [["出発する時間", formatTime(lesson.departureHour, lesson.departureMinute)],
+            ["準備にかかる時間", lesson.preparationMinutes + "分"]]
+            .forEach(([label, value]) => {
+                conditions.appendChild(createElement("dt", label));
+                conditions.appendChild(createElement("dd", value));
+            });
+        stage.appendChild(conditions);
+
+        const group = createElement("div", undefined, "time-answer-group");
+        group.appendChild(createElement("h3", "準備を始める時間（任意）"));
+        const fields = createElement("div", undefined, "time-inputs");
+        const error = createElement("p", undefined, "time-input-error");
+        error.id = "time-input-error";
+        error.hidden = true;
+        error.setAttribute("role", "alert");
+
+        const createInput = (labelText, value, minimum, maximum, update) => {
+            const label = createElement("label", labelText);
+            const input = document.createElement("input");
+            input.type = "text";
+            input.inputMode = "numeric";
+            input.autocomplete = "off";
+            input.value = value;
+            input.disabled = timeIsUndecided;
+            input.setAttribute("aria-describedby", error.id);
+            input.addEventListener("input", () => {
+                update(input.value);
+                error.hidden = true;
+                input.removeAttribute("aria-invalid");
+            });
+            label.appendChild(input);
+            fields.appendChild(label);
+            return input;
+        };
+
+        const hourInput = createInput("時（0～23）", timeHourValue, 0, 23,
+            value => { timeHourValue = value; });
+        const minuteInput = createInput("分（0～59）", timeMinuteValue, 0, 59,
+            value => { timeMinuteValue = value; });
+        group.appendChild(fields);
+
+        const undecidedLabel = createElement("label", undefined, "time-undecided");
+        const undecided = document.createElement("input");
+        undecided.type = "checkbox";
+        undecided.checked = timeIsUndecided;
+        undecided.addEventListener("change", () => {
+            if (undecided.checked) {
+                savedTimeHourValue = timeHourValue;
+                savedTimeMinuteValue = timeMinuteValue;
+                timeIsUndecided = true;
+                hourInput.disabled = true;
+                minuteInput.disabled = true;
+            } else {
+                timeIsUndecided = false;
+                timeHourValue = savedTimeHourValue;
+                timeMinuteValue = savedTimeMinuteValue;
+                hourInput.value = timeHourValue;
+                minuteInput.value = timeMinuteValue;
+                hourInput.disabled = false;
+                minuteInput.disabled = false;
+            }
+            error.hidden = true;
+        });
+        undecidedLabel.appendChild(undecided);
+        undecidedLabel.appendChild(createElement("span", "まだ分からない"));
+        group.appendChild(undecidedLabel);
+        group.appendChild(error);
+        stage.appendChild(group);
+        stage.appendChild(createElement("p", lesson.note, "note"));
+
+        return { hourInput, minuteInput, error, calculation };
+    }
+
+    function renderTimeCalculationResult() {
+        const calculation = getTimeCalculation();
+        const answer = getTimeAnswerState();
+        stage.appendChild(createElement("h2", "振り返ってみよう"));
+        stage.appendChild(createElement("p", "出発する時間：" +
+            formatTime(lesson.departureHour, lesson.departureMinute)));
+        stage.appendChild(createElement("p", "準備にかかる時間：" +
+            lesson.preparationMinutes + "分"));
+
+        let answerText = "回答なし";
+        let guidance = "分からなくても大丈夫です。一緒に考え方を確認してみましょう。";
+        if (answer.type === "undecided") {
+            answerText = "まだ分からない";
+        } else if (answer.type === "answer") {
+            answerText = formatTime(Number(timeHourValue), Number(timeMinuteValue));
+            if (answer.minutes === calculation.start) {
+                guidance = "同じ時刻になりましたね。";
+            } else if (answer.minutes < calculation.start) {
+                guidance = "必要な準備時間より早めの時刻ですね。";
+            } else {
+                guidance = formatTime(lesson.departureHour, lesson.departureMinute) +
+                    "に出発するには、もう少し早く準備を始めるとよいですね。";
+            }
+        }
+
+        stage.appendChild(createElement("p", "あなたの回答：" + answerText));
+        stage.appendChild(createElement("p", "準備を始める時間（正答）：" +
+            formatTime(calculation.hour, calculation.minute)));
+        stage.appendChild(createElement("h3", "計算の理由"));
+        stage.appendChild(createElement("p", formatTime(lesson.departureHour,
+            lesson.departureMinute) + " − " + lesson.preparationMinutes +
+            "分 ＝ " + formatTime(calculation.hour, calculation.minute)));
+        stage.appendChild(createElement("p", guidance, "note"));
+        stage.appendChild(createElement("h3", "振り返り"));
+        stage.appendChild(createElement("p", lesson.reflection, "note"));
     }
 
     // 予想時間を確認し、値または修正案内を更新
@@ -498,6 +684,10 @@
         stopwatch: {
             practice: renderStopwatchPractice,
             result: renderStopwatchResult
+        },
+        "time-calculation": {
+            practice: renderTimeCalculationPractice,
+            result: renderTimeCalculationResult
         }
     };
 
@@ -518,6 +708,22 @@
             hasInvalidPrediction()) {
             showInvalidPredictionNotice();
             return;
+        }
+
+        if (lesson.type === "time-calculation" &&
+            currentStage === "practice" && nextStage === "result") {
+            const answer = getTimeAnswerState();
+            if (answer.type === "invalid") {
+                const error = stage.querySelector(".time-input-error");
+                const firstInvalid = !isTimeCalculationValue(timeHourValue, 0, 23)
+                    ? stage.querySelector(".time-inputs input")
+                    : stage.querySelectorAll(".time-inputs input")[1];
+                error.textContent = "時は0～23、分は0～59の整数を入力してください。回答しない場合は、両方を空欄にしてください。";
+                error.hidden = false;
+                firstInvalid.setAttribute("aria-invalid", "true");
+                firstInvalid.focus();
+                return;
+            }
         }
 
         currentStage = nextStage;
@@ -561,6 +767,8 @@
 
                     if (lesson.type === "stopwatch") {
                         resetStopwatchState();
+                    } else if (lesson.type === "time-calculation") {
+                        resetTimeCalculationState();
                     } else {
                         selectedItems.clear();
                     }
@@ -649,6 +857,7 @@
 
             selectedItems.clear();
             resetStopwatchState();
+            resetTimeCalculationState();
             window.location.assign(href);
 
         });
@@ -682,8 +891,9 @@
         }
 
         const hasUnfinishedProgress = selectedItems.size > 0 ||
-            (lesson && lesson.type === "stopwatch" &&
-                hasStopwatchProgress());
+            (lesson && lesson.type === "stopwatch" && hasStopwatchProgress()) ||
+            (lesson && lesson.type === "time-calculation" &&
+                hasTimeCalculationProgress());
 
         if (currentStage !== "result" && hasUnfinishedProgress) {
 
@@ -713,6 +923,21 @@
                 data.predictionMin >= 1 &&
                 data.predictionMin <= data.predictionMax
             );
+        }
+
+        if (data.type === "time-calculation") {
+            const validInteger = (value, min, max) =>
+                Number.isInteger(value) && value >= min && value <= max;
+            const start = data.departureHour * 60 + data.departureMinute -
+                data.preparationMinutes;
+            return typeof data.description === "string" &&
+                typeof data.instruction === "string" &&
+                typeof data.note === "string" &&
+                typeof data.reflection === "string" &&
+                validInteger(data.departureHour, 0, 23) &&
+                validInteger(data.departureMinute, 0, 59) &&
+                validInteger(data.preparationMinutes, 1, 1439) &&
+                start >= 0 && start <= 1439;
         }
 
         return (
@@ -785,6 +1010,7 @@
 
             selectedItems.clear();
             resetStopwatchState();
+            resetTimeCalculationState();
 
             showStage("intro", false);
 
@@ -807,6 +1033,7 @@
     window.addEventListener("pagehide", () => {
         selectedItems.clear();
         resetStopwatchState();
+        resetTimeCalculationState();
     });
 
     // ブラウザの履歴から復帰した場合も初期化
